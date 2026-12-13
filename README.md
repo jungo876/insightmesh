@@ -4,7 +4,7 @@
 helpdesk, through the Model Context Protocol (MCP), with cited, self-verified answers.**
 
 ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![MCP](https://img.shields.io/badge/MCP-2.x-7c8cff)
-![Claude](https://img.shields.io/badge/LLM-Claude%20Opus%205.5-33d1c6) ![tests](https://img.shields.io/badge/tests-55%20passing-3ecf8e)
+![Claude](https://img.shields.io/badge/LLM-Claude%20Opus%205.5-33d1c6) ![tests](https://img.shields.io/badge/tests-56%20passing-3ecf8e)
 ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 <!-- Add a screen recording of the web UI here: docs/demo.gif -->
@@ -160,7 +160,7 @@ per-run budget. [ops.py](src/insightmesh/ops.py) adds three guards, cheapest che
 
 | Guard | How | Default |
 |---|---|---|
-| **Rate limit** | Token bucket per client IP. `X-Forwarded-For` is honoured only with `TRUST_PROXY_HEADERS`, so a client can't rotate the header for a fresh bucket. Memory is bounded (idle full buckets are evicted). | 4/min, burst 3 → `429` |
+| **Rate limit** | Token bucket per client IP. `X-Forwarded-For` is ignored unless `TRUSTED_PROXY_HOPS` is set, and then read **from the right** (each proxy appends what it saw; entries further left are forgeable), so rotating the header never gives a fresh bucket. Memory is bounded (idle full buckets are evicted). | 4/min, burst 3 → `429` |
 | **Daily spend cap** | *Reserve, then settle*: a run reserves its worst case (`RUN_BUDGET_USD`) before starting and settles to the real cost when it ends. A client that disconnects mid-run (which cancels it) keeps the reservation, so disconnecting can't be used to dodge the cap. Resets at 00:00 UTC. | $25/day → `503` |
 | **Concurrency cap** | Excess runs are refused at once instead of queued, so nobody waits silently behind a backlog; a refused request returns its reservation. | 4 runs → `503` |
 
@@ -184,7 +184,7 @@ src/insightmesh/
   api.py (FastAPI + SSE)  ops.py (rate limit, spend cap, metrics)  cli.py  evals.py  seed.py  web/index.html
 data/docs/       11 internal documents (one contains a planted prompt injection)
 evals/           golden.jsonl, results/
-tests/           55 tests: retrieval, SQL guard, guardrails, MCP hub (real stdio), orchestrator (fake LLM), API guards
+tests/           56 tests: retrieval, SQL guard, guardrails, MCP hub (real stdio), orchestrator (fake LLM), API guards
 ```
 
 ## Configuration
@@ -192,7 +192,7 @@ tests/           55 tests: retrieval, SQL guard, guardrails, MCP hub (real stdio
 All settings are environment variables with the `INSIGHTMESH_` prefix (see [.env.example](.env.example)):
 model per role (`INSIGHTMESH_SPECIALIST_MODEL=claude-sonnet-5-5`), effort per role, step/round budgets,
 `RUN_BUDGET_USD`, PII redaction, dense retrieval on/off, and the API guards (`RATE_LIMIT_PER_MINUTE`,
-`RATE_LIMIT_BURST`, `MAX_CONCURRENT_RUNS`, `DAILY_BUDGET_USD`, `TRUST_PROXY_HEADERS`, `METRICS_TOKEN`). The demo data ends on 2026-11-30, so "today" is pinned with
+`RATE_LIMIT_BURST`, `MAX_CONCURRENT_RUNS`, `DAILY_BUDGET_USD`, `TRUSTED_PROXY_HOPS`, `METRICS_TOKEN`). The demo data ends on 2026-11-30, so "today" is pinned with
 `INSIGHTMESH_REFERENCE_DATE` to keep questions like "last quarter" meaningful.
 
 ## Tests

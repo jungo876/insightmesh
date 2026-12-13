@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     rate_limit_burst: int = 3
     max_concurrent_runs: int = 4
     daily_budget_usd: float = 25.0       # LLM spend cap per UTC day; 0 disables
-    trust_proxy_headers: bool = False    # honour X-Forwarded-For (only behind your own proxy)
+    trusted_proxy_hops: int = 0          # reverse proxies in front of the app; 0 ignores X-Forwarded-For
     metrics_token: str | None = None     # if set, /metrics needs "Authorization: Bearer <token>"
 
     # --- Guardrails ------------------------------------------------------------------------

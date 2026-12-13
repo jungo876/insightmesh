@@ -56,16 +56,19 @@ def new_request_id(incoming: str | None) -> str:
     return uuid.uuid4().hex
 
 
-def client_key(client_host: str | None, forwarded_for: str | None, trust_proxy: bool) -> str:
+def client_key(client_host: str | None, forwarded_for: str | None, trusted_hops: int) -> str:
     """Identify the caller for rate limiting.
 
-    X-Forwarded-For is only honoured behind a trusted proxy; otherwise any client could
-    rotate the header to get a fresh bucket on every request.
+    Each proxy *appends* the address it saw to X-Forwarded-For, so everything left of
+    the entries our own proxies added is client-controlled and can be forged. With N
+    trusted proxies the caller is the N-th entry from the right. With 0 (the default)
+    the header is ignored and the socket peer is used. Too few hops makes users share a
+    bucket (stricter); it never lets a client pick its own identity.
     """
-    if trust_proxy and forwarded_for:
-        first = forwarded_for.split(",")[0].strip()
-        if first:
-            return first
+    if trusted_hops > 0 and forwarded_for:
+        chain = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+        if len(chain) >= trusted_hops:
+            return chain[-trusted_hops]
     return client_host or "unknown"
 
 
@@ -230,7 +233,7 @@ class Ops:
     slots: RunSlots
     metrics: Metrics
     run_reservation_usd: float
-    trust_proxy: bool
+    trusted_hops: int
     metrics_token: str | None
 
     @classmethod
@@ -241,7 +244,7 @@ class Ops:
             slots=RunSlots(s.max_concurrent_runs),
             metrics=Metrics(),
             run_reservation_usd=s.run_budget_usd,
-            trust_proxy=s.trust_proxy_headers,
+            trusted_hops=s.trusted_proxy_hops,
             metrics_token=s.metrics_token,
         )
 

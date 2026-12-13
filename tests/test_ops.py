@@ -83,9 +83,18 @@ def test_run_slots():
     assert s.try_acquire()
 
 
-def test_forwarded_for_only_trusted_behind_proxy():
-    assert client_key("10.0.0.1", "1.2.3.4, 10.0.0.1", trust_proxy=False) == "10.0.0.1"
-    assert client_key("10.0.0.1", "1.2.3.4, 10.0.0.1", trust_proxy=True) == "1.2.3.4"
+def test_forwarded_for_read_from_the_right():
+    chain = "6.6.6.6, 198.51.100.7, 10.0.0.2"   # forged by client, real client, our load balancer
+    assert client_key("10.0.0.9", chain, trusted_hops=0) == "10.0.0.9", "header ignored by default"
+    assert client_key("10.0.0.9", chain, trusted_hops=2) == "198.51.100.7", "forged entry skipped"
+    assert client_key("10.0.0.9", "1.2.3.4", trusted_hops=2) == "10.0.0.9", "chain shorter than hops"
+
+
+def test_rotating_forwarded_for_does_not_bypass_rate_limit():
+    client, _ = make_client(rate_limit_per_minute=1, rate_limit_burst=1)
+    codes = [client.post("/api/ask", json={"question": "q"}, headers={"X-Forwarded-For": f"203.0.113.{i}"}).status_code
+             for i in range(2)]
+    assert codes == [200, 429]
 
 
 def test_request_id_rejects_unsafe_values():
@@ -113,7 +122,7 @@ class FakeOrchestrator:
 
 def make_client(**overrides) -> tuple[TestClient, FakeOrchestrator]:
     settings = SimpleNamespace(rate_limit_per_minute=60, rate_limit_burst=10, max_concurrent_runs=4,
-                               daily_budget_usd=25.0, run_budget_usd=2.0, trust_proxy_headers=False,
+                               daily_budget_usd=25.0, run_budget_usd=2.0, trusted_proxy_hops=0,
                                metrics_token=None, runs_dir=Path(tempfile.mkdtemp()))
     for k, v in overrides.items():
         setattr(settings, k, v)

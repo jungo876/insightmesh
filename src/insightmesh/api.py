@@ -136,7 +136,7 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
 
     # Cheapest check first. Each guard refuses with a Retry-After the client can honour.
     who = client_key(request.client.host if request.client else None,
-                     request.headers.get("x-forwarded-for"), ops.trust_proxy)
+                     request.headers.get("x-forwarded-for"), ops.trusted_hops)
     if (wait := ops.limiter.check(who)) is not None:
         raise _refuse(ops, "rate_limited", 429, "Too many questions. Please wait a moment.", wait)
     reservation = ops.run_reservation_usd
