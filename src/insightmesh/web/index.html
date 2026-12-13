@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>InsightMesh · Quillon Systems</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f6f8; --surface: #ffffff; --border: #e3e6eb; --border-strong: #cfd4dc;
+    --text: #1d2433; --muted: #6b7385; --faint: #98a0b0;
+    --accent: #2457c5; --accent-soft: #eaf0fb;
+    --green: #1a7f4b; --green-soft: #e7f4ec; --amber: #a15c07; --amber-soft: #fdf3e2;
+    --red: #b42318; --red-soft: #fdecea;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 13.5px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--text); background: var(--bg); display: flex; }
+  .num, td.n, th.n { font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); text-decoration: none; }
+  button { font: inherit; }
+
+  /* sidebar */
+  aside { width: 216px; flex: none; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .brand { padding: 16px 18px 14px; border-bottom: 1px solid var(--border); }
+  .brand b { display: block; font-size: 14.5px; }
+  .brand span { color: var(--muted); font-size: 12px; }
+  nav { padding: 10px 8px; display: flex; flex-direction: column; gap: 1px; }
+  nav a { color: var(--text); padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between; }
+  nav a:hover { background: var(--bg); }
+  nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .side-foot { margin-top: auto; padding: 14px 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .src { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .dot.up { background: var(--green); } .dot.down { background: var(--red); }
+
+  /* layout */
+  main { flex: 1; min-width: 0; overflow-y: auto; }
+  .page { display: none; padding: 22px 28px 40px; max-width: 1320px; }
+  .page.active { display: block; }
+  .page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+  .page-head h1 { font-size: 19px; margin: 0; font-weight: 600; }
+  .page-head p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .page-head .right { margin-left: auto; }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 6px; padding: 6px 12px; cursor: pointer; color: var(--text); }
+  .btn:hover { background: var(--bg); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #1d4aa8; }
+  .btn:disabled { opacity: .55; cursor: default; }
+
+  .grid { display: grid; gap: 14px; margin-bottom: 14px; }
+  .g-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .g-2 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .g-2e { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .panel-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .panel-head h2 { font-size: 13.5px; margin: 0; font-weight: 600; }
+  .panel-head .sub { color: var(--muted); font-size: 12px; }
+  .panel-head .right { margin-left: auto; }
+  .panel-body { padding: 14px 16px; }
+  .link-btn { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font-size: 12px; }
+
+  .kpi { padding: 13px 15px; }
+  .kpi .label { color: var(--muted); font-size: 12px; }
+  .kpi .value { font-size: 21px; font-weight: 600; margin-top: 3px; letter-spacing: -.2px; }
+  .kpi .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .up-bad { color: var(--red); } .down-good { color: var(--green); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 7px 16px; border-bottom: 1px solid var(--border); background: #fafbfc; }
+  td { padding: 8px 16px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  th.n, td.n { text-align: right; }
+  .tag { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 4px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .tag.red { background: var(--red-soft); color: var(--red); border-color: #f6cfcb; }
+  .tag.green { background: var(--green-soft); color: var(--green); border-color: #c5e5d1; }
+  .tag.amber { background: var(--amber-soft); color: var(--amber); border-color: #f3dcb5; }
+  .muted { color: var(--muted); }
+  .hbar { display: grid; grid-template-columns: 90px 1fr 92px; align-items: center; gap: 10px; margin: 9px 0; }
+  .hbar .track { height: 9px; background: var(--bg); border-radius: 2px; overflow: hidden; }
+  .hbar .fill { height: 100%; background: var(--accent); }
+  .heat td.n { font-weight: 500; }
+  svg text { font: 11px -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+
+  /* analyst */
+  .ask-bar { display: flex; gap: 8px; }
+  .ask-bar textarea { flex: 1; resize: vertical; min-height: 42px; max-height: 160px; border: 1px solid var(--border-strong); border-radius: 6px; padding: 9px 11px; font: inherit; color: var(--text); background: var(--surface); }
+  .ask-bar textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .suggest { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .suggest button { display: block; background: none; border: 0; padding: 3px 0; color: var(--accent); cursor: pointer; text-align: left; }
+  .turn { border-top: 1px solid var(--border); padding: 16px; }
+  .turn:first-child { border-top: 0; }
+  .turn .q { font-weight: 600; margin-bottom: 8px; }
+  .answer { line-height: 1.6; }
+  .answer h1, .answer h2, .answer h3 { font-size: 14px; margin: 14px 0 6px; }
+  .answer p { margin: 7px 0; } .answer ul, .answer ol { margin: 6px 0; padding-left: 20px; }
+  .answer table { margin: 10px 0; border: 1px solid var(--border); }
+  .answer th, .answer td { padding: 5px 10px; }
+  .answer code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 1px 4px; border-radius: 3px; }
+  .cite { font: 500 10.5px var(--mono); color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 3px; padding: 0 4px; margin: 0 1px; cursor: pointer; vertical-align: 1px; }
+  .run-meta { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .run-meta b { color: var(--text); font-weight: 500; }
+  .pending { color: var(--muted); }
+  .error-box { color: var(--red); background: var(--red-soft); border: 1px solid #f6cfcb; border-radius: 6px; padding: 8px 10px; }
+  .log { font-size: 12.5px; }
+  .log-row { display: grid; grid-template-columns: 48px 112px 1fr; gap: 8px; padding: 6px 16px; border-bottom: 1px solid var(--border); }
+  .log-row .t { color: var(--faint); font-family: var(--mono); font-size: 11.5px; }
+  .log-row .who { color: var(--muted); }
+  .log-row .what { min-width: 0; overflow-wrap: anywhere; }
+  .log-row code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .log-row.warn { background: var(--red-soft); }
+  .log-empty { padding: 16px; color: var(--muted); }
+  .plan-list { margin: 0; padding: 10px 16px 10px 34px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .plan-list li { margin: 3px 0; }
+
+  /* drawer */
+  .drawer-bg { position: fixed; inset: 0; background: rgba(16, 24, 40, .25); display: none; justify-content: flex-end; z-index: 20; }
+  .drawer-bg.open { display: flex; }
+  .drawer { width: min(600px, 94vw); background: var(--surface); height: 100%; overflow-y: auto; border-left: 1px solid var(--border); }
+  .drawer pre { margin: 0; padding: 14px 16px; white-space: pre-wrap; font: 12px/1.55 var(--mono); }
+  .kv { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+
+  @media (max-width: 1150px) { .g-kpi { grid-template-columns: repeat(3, 1fr); } .g-2, .g-2e { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><b>InsightMesh</b><span>Quillon Systems</span></div>
+  <nav>
+    <a href="#overview" data-page="overview">Overview</a>
+    <a href="#analyst" data-page="analyst">Ask analyst</a>
+    <a href="#sources" data-page="sources">Data sources</a>
+    <a href="#runs" data-page="runs">Run history</a>
+  </nav>
+  <div class="side-foot">
+    <div>Data sources</div>
+    <div id="sideSources"><div class="src"><span class="dot"></span>connecting…</div></div>
+    <div style="margin-top:10px" id="sideModel"></div>
+  </div>
+</aside>
+
+<main>
+  <!-- OVERVIEW -->
+  <section class="page" id="page-overview">
+    <div class="page-head">
+      <div><h1>Overview</h1><p id="asOf">Loading…</p></div>
+      <div class="right"><button class="btn primary" onclick="go('analyst')">Ask analyst</button></div>
+    </div>
+    <div class="grid g-kpi" id="kpis"></div>
+    <div class="grid g-2">
+      <div class="panel"><div class="panel-head"><h2>Revenue collected</h2><span class="sub">paid invoices by month</span></div><div class="panel-body" id="revChart"></div></div>
+      <div class="panel"><div class="panel-head"><h2>MRR by plan</h2><span class="sub">active customers</span></div><div class="panel-body" id="planBars"></div></div>
+    </div>
+    <div class="grid g-2e">
+      <div class="panel">
+        <div class="panel-head"><h2>P1 first-response SLA breach rate</h2><span class="sub">by region and quarter</span>
+          <button class="link-btn right" data-ask="The Q3 2026 board review flagged a support risk in APAC. Does the helpdesk data back that up? Compare Q3 with Q2.">Investigate</button></div>
+        <table class="heat" id="heat"></table>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Customers by region</h2><span class="sub">active</span></div>
+        <table id="regions"></table>
+      </div>
+    </div>
+    <div class="grid g-2e">
+      <div class="panel">
+        <div class="panel-head"><h2>Recent P1 SLA breaches</h2>
+          <button class="link-btn right" data-ask="Which APAC Enterprise customers missed P1 first-response targets last quarter, and what service credits might we owe them under the SLA policy?">Estimate service credits</button></div>
+        <table id="breaches"></table>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Top accounts by MRR</h2></div>
+        <table id="accounts"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYST -->
+  <section class="page" id="page-analyst">
+    <div class="page-head">
+      <div><h1>Ask analyst</h1><p>Questions are planned, researched by specialist agents across documents, the warehouse and the helpdesk, and checked against the cited sources.</p></div>
+      <div class="right"><button class="btn" id="newChat">New conversation</button></div>
+    </div>
+    <div class="grid g-2">
+      <div>
+        <div class="panel" style="margin-bottom:14px"><div class="panel-body">
+          <form class="ask-bar" id="form">
+            <textarea id="input" rows="1" placeholder="e.g. Which customers have overdue invoices, and are any of them in an SLA dispute?"></textarea>
+            <button class="btn primary" id="send" type="submit">Ask</button>
+          </form>
+          <div class="suggest" id="suggest">Suggested:</div>
+        </div></div>
+        <div class="panel" id="conversation" style="display:none"></div>
+      </div>
+      <div class="panel" style="align-self:start;position:sticky;top:22px">
+        <div class="panel-head"><h2>Run activity</h2><span class="sub" id="runStatus"></span></div>
+        <div id="plan"></div>
+        <div class="log" id="log"><div class="log-empty">Planner decisions, tool calls and checks for the current question appear here.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="page" id="page-sources">
+    <div class="page-head"><div><h1>Data sources</h1><p>MCP servers connected to the analyst. All tools are read-only.</p></div></div>
+    <div class="panel" style="margin-bottom:14px"><table id="srcTable"></table></div>
+    <div class="panel"><div class="panel-head"><h2>Tools</h2><span class="sub">discovered at runtime over MCP</span></div><table id="toolTable"></table></div>
+  </section>
+
+  <!-- RUNS -->
+  <section class="page" id="page-runs">
+    <div class="page-head"><div><h1>Run history</h1><p>Every question is traced end to end and saved to <code>runs/</code>.</p></div>
+      <div class="right"><button class="btn" onclick="loadRuns()">Refresh</button></div></div>
+    <div class="panel"><table id="runTable"></table></div>
+  </section>
+</main>
+
+<div class="drawer-bg" id="drawerBg"><div class="drawer" id="drawer"></div></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const usd = (v, d = 0) => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const usdShort = (v) => v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}k` : usd(v);
+const AGENT = { doc_researcher: "Documents", data_analyst: "Warehouse", support_analyst: "Helpdesk" };
+const SUGGESTED = [
+  "Which APAC Enterprise customers missed P1 first-response targets last quarter, and what service credits might we owe them?",
+  "What is our current MRR by plan, and how many active Enterprise customers are in each region?",
+  "What do the vendor onboarding notes say about expense approvals and hotel caps?",
+  "How many days of annual leave do employees get, and how many can be carried forward?",
+];
+
+// ------------------------------------------------------------ routing
+function go(page) { location.hash = page; }
+function route() {
+  const page = (location.hash || "#overview").slice(1);
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + page));
+  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.dataset.page === page));
+  if (page === "runs") loadRuns();
+}
+window.addEventListener("hashchange", route);
+
+// ------------------------------------------------------------ charts
+function barChart(el, labels, values, fmt) {
+  const W = 640, H = 220, L = 52, B = 26, T = 10, max = Math.max(...values) * 1.1 || 1;
+  const bw = (W - L) / values.length;
+  const ticks = [0, .25, .5, .75, 1].map((f) => f * max);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  for (const t of ticks) {
+    const y = H - B - (t / max) * (H - B - T);
+    s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${fmt(t)}</text>`;
+  }
+  values.forEach((v, i) => {
+    const h = (v / max) * (H - B - T), x = L + i * bw + bw * .2;
+    s += `<rect x="${x}" y="${H - B - h}" width="${bw * .6}" height="${h}" fill="#2457c5" rx="1.5"><title>${esc(labels[i])}: ${usd(v)}</title></rect>`;
+    s += `<text x="${x + bw * .3}" y="${H - 8}" text-anchor="middle">${esc(labels[i])}</text>`;
+  });
+  el.innerHTML = s + "</svg>";
+}
+
+// ------------------------------------------------------------ overview
+async function loadDashboard() {
+  const d = await (await fetch("/api/dashboard")).json();
+  const k = d.kpis;
+  $("#asOf").textContent = `Quillon Systems · data through ${new Date(d.as_of).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  const delta = k.p1_breach_rate_q3 - k.p1_breach_rate_q2;
+  const cards = [
+    ["Active customers", k.active_customers.toLocaleString(), `${k.churned_since_sep} churned since Sep`],
+    ["MRR", usdShort(k.mrr), "monthly recurring revenue"],
+    ["ARR", usdShort(k.arr), "MRR × 12"],
+    ["Overdue receivables", usdShort(k.overdue_amount), `${k.overdue_invoices} invoices`],
+    ["Open tickets", k.open_tickets, `${k.open_p1} at P1`],
+    ["P1 SLA breach rate, Q3", `${k.p1_breach_rate_q3}%`, `<span class="${delta > 0 ? "up-bad" : "down-good"}">${delta > 0 ? "+" : ""}${delta.toFixed(1)} pts</span> vs Q2 · APAC ${k.apac_breach_rate_q3}%`],
+  ];
+  $("#kpis").innerHTML = cards.map(([l, v, m]) => `<div class="panel kpi"><div class="label">${l}</div><div class="value num">${v}</div><div class="meta">${m}</div></div>`).join("");
+
+  const months = d.revenue_by_month.map((r) => new Date(r.month + "-01").toLocaleDateString("en-GB", { month: "short" }));
+  barChart($("#revChart"), months, d.revenue_by_month.map((r) => r.revenue), (v) => usdShort(v));
+
+  const maxPlan = Math.max(...d.mrr_by_plan.map((p) => p.mrr));
+  $("#planBars").innerHTML = d.mrr_by_plan.map((p) => `<div class="hbar"><span>${esc(p.plan)} <span class="muted">(${p.customers})</span></span>
+    <div class="track"><div class="fill" style="width:${(p.mrr / maxPlan) * 100}%"></div></div><span class="num" style="text-align:right">${usd(p.mrr)}</span></div>`).join("")
+    + `<div class="muted" style="font-size:12px;margin-top:12px">Enterprise is ${Math.round(100 * d.mrr_by_plan[0].mrr / k.mrr)}% of MRR.</div>`;
+
+  const regions = ["NA", "EMEA", "APAC", "LATAM"];
+  $("#heat").innerHTML = `<tr><th>Quarter</th>${regions.map((r) => `<th class="n">${r}</th>`).join("")}</tr>` + d.breach_matrix.map((q) =>
+    `<tr><td>${esc(q.quarter)}</td>${regions.map((r) => {
+      const c = q.regions[r], rate = c.tickets ? (100 * c.breaches / c.tickets) : 0;
+      const bg = rate ? `background:rgba(180,35,24,${Math.min(.08 + rate / 110, .75)});${rate > 40 ? "color:#fff" : ""}` : "";
+      return `<td class="n" style="${bg}" title="${c.breaches} of ${c.tickets} P1 tickets">${c.tickets ? rate.toFixed(0) + "%" : "–"}</td>`;
+    }).join("")}</tr>`).join("") + `<tr><td colspan="5" class="muted" style="font-size:12px">* Q4 to date (Oct–Nov). Hover a cell for ticket counts.</td></tr>`;
+
+  $("#regions").innerHTML = `<tr><th>Region</th><th class="n">Customers</th><th class="n">Enterprise</th><th class="n">MRR</th></tr>` +
+    d.customers_by_region.map((r) => `<tr><td>${esc(r.region)}</td><td class="n">${r.customers}</td><td class="n">${r.enterprise}</td><td class="n">${usd(r.mrr)}</td></tr>`).join("");
+
+  $("#breaches").innerHTML = `<tr><th>Ticket</th><th>Customer</th><th>Region</th><th class="n">Target</th><th class="n">Actual</th></tr>` +
+    d.recent_breaches.map((b) => `<tr><td><span class="num">${esc(b.ticket_id)}</span><div class="muted" style="font-size:11.5px">${esc(b.created_at.slice(0, 10))}</div></td>
+      <td>${esc(b.customer_name)}<div class="muted" style="font-size:11.5px">${esc(b.plan)}</div></td><td>${esc(b.region)}</td>
+      <td class="n">${b.target_min} min</td><td class="n"><span class="tag red">${b.actual_min >= 120 ? (b.actual_min / 60).toFixed(1) + " h" : b.actual_min + " min"}</span></td></tr>`).join("");
+
+  $("#accounts").innerHTML = `<tr><th>Account</th><th>Region</th><th>Owner</th><th class="n">MRR</th></tr>` +
+    d.top_accounts.map((a) => `<tr><td>${esc(a.name)}<div class="muted" style="font-size:11.5px">${esc(a.plan)}</div></td><td>${esc(a.region)}</td><td>${esc(a.account_manager)}</td><td class="n">${usd(a.mrr)}</td></tr>`).join("");
+}
+
+// ------------------------------------------------------------ sources
+async function loadCatalog() {
+  const cat = await (await fetch("/api/catalog")).json();
+  $("#sideModel").textContent = `Model: ${cat.model}`;
+  const label = { knowledge: "Documents", analytics: "Warehouse", tickets: "Helpdesk" };
+  $("#sideSources").innerHTML = cat.servers.map((s) => `<div class="src"><span class="dot ${s.status}"></span>${esc(label[s.name] || s.name)}</div>`).join("");
+  $("#srcTable").innerHTML = `<tr><th>Server</th><th>Status</th><th>Transport</th><th>Description</th><th class="n">Tools</th><th>Resources</th></tr>` +
+    cat.servers.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td><span class="tag ${s.status === "up" ? "green" : "red"}">${esc(s.status)}</span></td>
+      <td>${esc(s.transport)}</td><td>${esc(s.description || s.error || "")}</td><td class="n">${s.tools.length}</td><td><code>${esc(s.resources.join(", "))}</code></td></tr>`).join("");
+  $("#toolTable").innerHTML = `<tr><th>Server</th><th>Tool</th><th>Description</th><th>Access</th></tr>` +
+    cat.servers.flatMap((s) => s.tools.map((t) => `<tr><td>${esc(s.name)}</td><td><code>${esc(t.name)}</code></td><td>${esc(t.description)}</td><td><span class="tag">${t.read_only ? "read-only" : "read/write"}</span></td></tr>`)).join("");
+}
+
+// ------------------------------------------------------------ runs
+async function loadRuns() {
+  const runs = await (await fetch("/api/runs")).json();
+  $("#runTable").innerHTML = `<tr><th>When</th><th>Question</th><th>Status</th><th class="n">Groundedness</th><th class="n">Tool calls</th><th class="n">Duration</th><th class="n">Cost</th><th></th></tr>` +
+    (runs.length ? runs.map((r) => `<tr><td class="muted" style="white-space:nowrap">${new Date(r.started * 1000).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
+      <td>${esc(r.question)}</td><td><span class="tag ${r.status === "ok" ? "green" : r.status === "degraded" ? "amber" : "red"}">${esc(r.status)}</span></td>
+      <td class="n">${r.groundedness != null ? Math.round(r.groundedness * 100) + "%" : "–"}</td><td class="n">${r.tool_calls ?? "–"}</td>
+      <td class="n">${r.duration_ms != null ? (r.duration_ms / 1000).toFixed(1) + " s" : "–"}</td><td class="n">${r.cost_usd != null ? usd(r.cost_usd, 3) : "–"}</td>
+      <td><a href="/api/runs/${esc(r.run_id)}" target="_blank">Trace</a></td></tr>`).join("")
+    : `<tr><td colspan="8" class="muted">No runs yet.</td></tr>`);
+}
+
+// ------------------------------------------------------------ analyst
+let sessionId = crypto.randomUUID().slice(0, 12), busy = false, evidence = {};
+$("#suggest").innerHTML += SUGGESTED.map((q) => `<button data-ask="${esc(q)}">${esc(q)}</button>`).join("");
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-ask]"); if (a) { go("analyst"); $("#input").value = a.dataset.ask; ask(); }
+  const c = e.target.closest(".cite"); if (c) openEvidence(c.dataset.ev);
+  if (e.target.id === "drawerBg" || e.target.closest("[data-close]")) $("#drawerBg").classList.remove("open");
+});
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
+$("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+$("#newChat").onclick = () => {
+  if (busy) return;
+  sessionId = crypto.randomUUID().slice(0, 12); evidence = {};
+  $("#conversation").innerHTML = ""; $("#conversation").style.display = "none";
+  $("#plan").innerHTML = ""; $("#log").innerHTML = `<div class="log-empty">Planner decisions, tool calls and checks for the current question appear here.</div>`; $("#runStatus").textContent = "";
+};
+
+function renderMarkdown(md) {
+  let html;
+  if (window.marked && window.DOMPurify) html = DOMPurify.sanitize(marked.parse(md));   // output derives from untrusted sources
+  else html = esc(md).replace(/\n/g, "<br>");
+  return html.replace(/\[((?:E\d+)(?:\s*[,;]\s*E\d+)*)\]/g, (_, ids) => ids.split(/\s*[,;]\s*/).map((id) => `<button class="cite" data-ev="${id}">${id}</button>`).join(""));
+}
+
+function openEvidence(id) {
+  const ev = evidence[id]; if (!ev) return;
+  const rows = [["Source", `${esc(ev.server)} · ${esc(ev.tool)}`], ["Requested by", esc(AGENT[ev.agent] || ev.agent)], ["Arguments", `<code>${esc(JSON.stringify(ev.arguments))}</code>`]];
+  if (ev.flags?.length) rows.push(["Warning", `<span class="tag red">Suspicious instructions: ${esc(ev.flags.join(", "))}</span>`]);
+  if (ev.redactions && Object.keys(ev.redactions).length) rows.push(["Redacted", esc(Object.entries(ev.redactions).map(([k, v]) => `${v} ${k}`).join(", "))]);
+  $("#drawer").innerHTML = `<div class="panel-head"><h2>Source ${esc(id)}</h2><button class="btn right" data-close>Close</button></div>
+    <div class="kv">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join("")}</div><pre>${esc(ev.content)}</pre>`;
+  $("#drawerBg").classList.add("open");
+}
+
+function logRow(t, who, what, cls = "") {
+  $("#log .log-empty")?.remove();
+  $("#log").insertAdjacentHTML("beforeend", `<div class="log-row ${cls}"><span class="t">${(t / 1000).toFixed(1)}s</span><span class="who">${esc(who)}</span><span class="what">${what}</span></div>`);
+}
+const argText = (a) => esc(Object.entries(a || {}).map(([k, v]) => `${k}=${typeof v === "string" ? JSON.stringify(v) : v}`).join(", "));
+
+function onEvent(ev, ui) {
+  const who = AGENT[ev.agent] || ev.agent;
+  switch (ev.type) {
+    case "run_started": $("#plan").innerHTML = ""; $("#log").innerHTML = ""; $("#runStatus").textContent = "running"; break;
+    case "plan":
+      $("#plan").innerHTML = ev.tasks.length ? `<ol class="plan-list">${ev.tasks.map((t) => `<li><b>${esc(AGENT[t.agent] || t.agent)}:</b> ${esc(t.objective)}</li>`).join("")}</ol>` : "";
+      logRow(ev.t_ms, "Planner", `${ev.tasks.length} task(s): ${esc(ev.approach)}`); break;
+    case "tool_call": logRow(ev.t_ms, who, `${esc(ev.tool)} <code>${argText(ev.arguments)}</code>`); break;
+    case "tool_result": if (ev.is_error) logRow(ev.t_ms, who, `<span class="tag red">error</span> ${esc(ev.preview.slice(0, 160))}`); break;
+    case "guardrail":
+      if (ev.kind === "prompt_injection") logRow(ev.t_ms, "Guardrail", `Suspicious instructions found in source ${esc(ev.evidence_id)}; treated as data and not followed.`, "warn");
+      else logRow(ev.t_ms, "Guardrail", `Personal data redacted in ${esc(ev.evidence_id)} (${esc(Object.entries(ev.detail).map(([k, v]) => `${v} ${k}`).join(", "))}).`);
+      break;
+    case "agent_finished": logRow(ev.t_ms, who, `Finished · confidence ${esc(ev.confidence)} · ${ev.evidence_ids.length} source(s)${ev.gaps?.length ? ` · gaps: ${esc(ev.gaps.join("; "))}` : ""}`); break;
+    case "agent_failed": logRow(ev.t_ms, who, `<span class="tag red">failed</span> ${esc(ev.error)}`, "warn"); break;
+    case "span_start":
+      if (ev.span === "synthesize") { ui.status(ev.revision ? "Revising answer…" : "Writing answer…"); logRow(ev.t_ms, "Analyst", ev.revision ? "Rewriting with reviewer feedback" : "Drafting answer"); }
+      if (ev.span === "critic") ui.status("Checking claims against sources…");
+      break;
+    case "answer_reset": ui.reset(); break;
+    case "answer_delta": ui.delta(ev.text); break;
+    case "critic":
+      logRow(ev.t_ms, "Reviewer", `<span class="tag ${ev.verdict === "pass" ? "green" : "amber"}">${esc(ev.verdict)}</span> grounded ${Math.round(ev.groundedness * 100)}% · complete ${Math.round(ev.completeness * 100)}% · ${esc(ev.summary)}`
+        + (ev.issues || []).map((i) => `<div class="muted">– ${esc(i.claim)}: ${esc(i.problem)}</div>`).join(""));
+      break;
+    case "error": logRow(ev.t_ms, "Error", esc(ev.message), "warn"); break;
+    case "final": ui.final(ev); $("#runStatus").textContent = `${(ev.duration_ms / 1000).toFixed(1)} s`; break;
+  }
+}
+
+async function ask() {
+  const question = $("#input").value.trim();
+  if (!question || busy) return;
+  busy = true; $("#send").disabled = true; $("#input").value = "";
+  const conv = $("#conversation"); conv.style.display = "block";
+  const turn = document.createElement("div"); turn.className = "turn";
+  turn.innerHTML = `<div class="q">${esc(question)}</div><div class="answer"><span class="pending">Planning…</span></div><div class="run-meta" style="display:none"></div>`;
+  conv.prepend(turn);
+  const ansEl = turn.querySelector(".answer");
+  let text = "", raf = null;
+  const paint = () => { raf = null; ansEl.innerHTML = renderMarkdown(text); };
+  const ui = {
+    status: (s) => { if (!text) ansEl.innerHTML = `<span class="pending">${esc(s)}</span>`; },
+    reset: () => { text = ""; },
+    delta: (t) => { text += t; if (!raf) raf = requestAnimationFrame(paint); },
+    final: (ev) => {
+      for (const e of ev.evidence || []) evidence[e.id] = e;
+      if (ev.status === "error") { ansEl.innerHTML = `<div class="error-box">${esc(ev.answer)}</div>`; return; }
+      text = ev.answer; paint();
+      const u = ev.usage || {}, g = ev.verdict ? Math.round(ev.verdict.groundedness * 100) : null;
+      const m = turn.querySelector(".run-meta"); m.style.display = "flex";
+      m.innerHTML = [
+        g !== null ? `Grounded in sources <b>${g}%</b>` : "",
+        `Sources consulted <b>${ev.tool_calls}</b>`,
+        `Agents <b>${esc((ev.agents_used || []).map((a) => AGENT[a] || a).join(", ") || "none")}</b>`,
+        `Time <b>${(ev.duration_ms / 1000).toFixed(1)} s</b>`,
+        `Cost <b>${usd(u.cost_usd, 3)}</b>`,
+        ev.status !== "ok" ? `Status <b>${esc(ev.status)}</b>` : "",
+      ].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
+    },
+  };
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, session_id: sessionId }) });
+    if (!res.ok) {
+      // 429 / 503 from the API guards carry a readable message and a Retry-After.
+      let msg = `${res.status} ${res.statusText}`;
+      try { const d = (await res.json()).detail; msg = (d && d.message) || (typeof d === "string" ? d : msg); } catch (_) {}
+      const wait = Number(res.headers.get("Retry-After"));
+      if (wait > 0) msg += wait < 120 ? ` Try again in ${wait} s.` : ` Try again in about ${Math.round(wait / 3600)} h.`;
+      throw new Error(msg);
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        const data = chunk.split("\n").filter((l) => l.startsWith("data: ")).map((l) => l.slice(6)).join("\n");
+        if (data) onEvent(JSON.parse(data), ui);
+      }
+    }
+  } catch (err) {
+    ansEl.innerHTML = `<div class="error-box">Request failed: ${esc(err.message)}</div>`;
+  } finally { busy = false; $("#send").disabled = false; }
+}
+
+route();
+loadCatalog().catch(() => { $("#sideSources").innerHTML = `<div class="src"><span class="dot down"></span>server offline</div>`; });
+loadDashboard().catch((e) => { $("#asOf").textContent = "Could not load dashboard data: " + e.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "knowledge": {
+      "command": "python",
+      "args": ["-m", "insightmesh.servers.knowledge"],
+      "description": "Internal documents: policies, pricing, SLAs, board reviews (hybrid RAG)"
+    },
+    "analytics": {
+      "command": "python",
+      "args": ["-m", "insightmesh.servers.analytics"],
+      "description": "Read-only SQL over the data warehouse: customers, invoices, usage"
+    },
+    "tickets": {
+      "command": "python",
+      "args": ["-m", "insightmesh.servers.tickets"],
+      "description": "Helpdesk: support tickets, SLA targets and breaches"
+    }
+  }
+}

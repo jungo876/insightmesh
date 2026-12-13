@@ -1,0 +1,10 @@
+services:
+  insightmesh:
+    build: .
+    image: insightmesh:latest
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - ./runs:/app/runs   # persist run traces
+    restart: unless-stopped

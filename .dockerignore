@@ -1,0 +1,11 @@
+.env
+.git
+.venv
+venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+runs
+data/*.db
+data/.index
+evals/results

@@ -1,0 +1,26 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# generated data & run artefacts (re-created by `insightmesh seed` / runs)
+data/*.db
+data/.index/
+runs/
+evals/results/*
+!evals/results/.gitkeep
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
