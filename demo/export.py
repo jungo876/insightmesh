@@ -255,7 +255,7 @@ def public_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for e in events:
         if e["type"] == "critic" or e.get("span") == "critic" or e["type"] == "span_end":
             continue
-        e = dict(e)
+        e = {k: v for k, v in e.items() if k != "t_ms"}
         if e["type"] == "run_started":
             e["model"] = "scripted"
         if e["type"] == "final":

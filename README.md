@@ -68,7 +68,7 @@ More detail (sequence diagram, trust boundaries, event schema): [docs/ARCHITECTU
 | **Modern Claude API features** | Adaptive thinking with summarized display, per-role `effort`, prompt caching (system breakpoint + automatic tail caching), server-side refusal fallback, streaming | [llm.py](src/insightmesh/llm.py) |
 | **Observability** | Structured trace events → live SSE stream + persisted `runs/<id>.json`; tokens, cache-hit rate and $ cost per role | [tracing.py](src/insightmesh/tracing.py) |
 | **Evaluation** | Golden set with SQL-computed ground truth, safety cases, LLM-as-judge, routing accuracy, groundedness, citation coverage, p50/p95 latency, cost | [evals.py](src/insightmesh/evals.py), [evals/golden.jsonl](evals/golden.jsonl) |
-| **Engineering** | 38 offline tests (fake LLM, real MCP servers over stdio), ruff, GitHub Actions matrix (Linux + Windows), Docker with health check | [tests/](tests/) |
+| **Engineering** | 56 offline tests (fake LLM, real MCP servers over stdio), ruff, GitHub Actions matrix (Linux + Windows), Docker with health check | [tests/](tests/) |
 
 ## Quickstart
 
