@@ -396,7 +396,7 @@ function onEvent(ev, ui) {
         + (ev.issues || []).map((i) => `<div class="muted">– ${esc(i.claim)}: ${esc(i.problem)}</div>`).join(""));
       break;
     case "error": logRow(ev.t_ms, "Error", esc(ev.message), "warn"); break;
-    case "final": ui.final(ev); $("#runStatus").textContent = `${(ev.duration_ms / 1000).toFixed(1)} s`; break;
+    case "final": ui.final(ev); $("#runStatus").textContent = ev.duration_ms != null ? `${(ev.duration_ms / 1000).toFixed(1)} s` : "recorded run"; break;
   }
 }
 
@@ -425,8 +425,9 @@ async function ask() {
         g !== null ? `Grounded in sources <b>${g}%</b>` : "",
         `Sources consulted <b>${ev.tool_calls}</b>`,
         `Agents <b>${esc((ev.agents_used || []).map((a) => AGENT[a] || a).join(", ") || "none")}</b>`,
-        `Time <b>${(ev.duration_ms / 1000).toFixed(1)} s</b>`,
-        `Cost <b>${usd(u.cost_usd, 3)}</b>`,
+        ev.duration_ms != null ? `Time <b>${(ev.duration_ms / 1000).toFixed(1)} s</b>` : "",
+        u.cost_usd != null ? `Cost <b>${usd(u.cost_usd, 3)}</b>` : "",
+        ev.recorded ? "Recorded run" : "",
         ev.status !== "ok" ? `Status <b>${esc(ev.status)}</b>` : "",
       ].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
     },

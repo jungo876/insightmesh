@@ -7,7 +7,9 @@ helpdesk, through the Model Context Protocol (MCP), with cited, self-verified an
 ![Claude](https://img.shields.io/badge/LLM-Claude%20Opus%205.5-33d1c6) ![tests](https://img.shields.io/badge/tests-56%20passing-3ecf8e)
 ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<!-- Add a screen recording of the web UI here: docs/demo.gif -->
+**[Open the demo](https://insightmesh-ten.vercel.app)**: a recorded run of the real web UI. The tool calls, SQL, data and guardrail
+alerts are real MCP server output; the plans and answers were written in advance, since a live model needs a paid API key.
+Rebuild it with `python demo/export.py <out_dir>` ([demo/export.py](demo/export.py)).
 
 Ask *"Which APAC Enterprise customers missed P1 response targets last quarter, and what service credits might we
 owe them?"* and InsightMesh will:
